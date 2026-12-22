@@ -1,0 +1,1336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wildlands — survive together</title>
+<style>
+  :root { color-scheme: dark; font-family: "DM Sans", sans-serif; color: #eef4dd; }
+  * { box-sizing: border-box; }
+  body { margin: 0; overflow: hidden; background: #101b17; }
+  canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+  button, input, select { font: inherit; }
+  button { cursor: pointer; }
+  .hud { position: absolute; inset: 0; pointer-events: none; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; padding: 26px 30px; gap: 20px; }
+  .brand { display: flex; gap: 12px; align-items: center; }
+  .mark { width: 39px; height: 39px; border: 1px solid #d5f09b99; border-radius: 12px; display: grid; place-items: center; color: #d3ef9b; background: #1b2b20df; font-size: 22px; }
+  .brand strong { font: 700 16px "Space Grotesk", sans-serif; letter-spacing: .16em; display: block; }
+  .brand span { display: block; color: #c1ceb0; font-size: 10px; text-transform: uppercase; letter-spacing: .17em; margin-top: 3px; }
+  .live { background: #17241ee8; border: 1px solid #a8c58a38; border-radius: 100px; padding: 10px 15px; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: #cfdfbd; }
+  .live i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #a7db77; margin-right: 7px; }
+  .side { position: absolute; top: 100px; left: 30px; width: 220px; background: #17251eea; border: 1px solid #adc59435; border-radius: 17px; padding: 17px; box-shadow: 0 12px 40px #101a1360; }
+  .eyebrow { color: #b7c9a5; font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+  .side h2 { font: 600 18px "Space Grotesk", sans-serif; margin: 6px 0 16px; }
+  .stat { margin: 12px 0; }
+  .stat-label { display: flex; justify-content: space-between; font-size: 11px; color: #d4dfca; margin-bottom: 6px; }
+  .bar { background: #405143; height: 6px; border-radius: 10px; overflow: hidden; }
+  .bar b { display: block; width: 100%; height: 100%; background: #d1ed9a; border-radius: inherit; transition: width .2s; }
+  .bar.hunger b { background: #e8bb73; }
+  .resources { display: flex; gap: 8px; margin-top: 17px; }
+  .resource { flex: 1; min-width: 0; background: #ffffff0c; border-radius: 9px; padding: 9px; font-size: 12px; color: #e2dfc6; overflow-wrap: anywhere; }
+  .resource strong { display: block; color: white; font: 700 18px "Space Grotesk", sans-serif; margin-top: 3px; }
+  .resource-detail { display: block; color: #c1ceb0; font-size: 10px; line-height: 1.4; white-space: pre-line; }
+  .hint { margin: 14px 0 0; color: #aebda7; font-size: 11px; line-height: 1.55; }
+  .buff { color: #d1ed9a; font-size: 11px; line-height: 1.4; }
+  .bottom { position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; max-width: calc(100vw - 20px); overflow-x: auto; background: #14221eea; padding: 8px; border: 1px solid #b2cba13b; border-radius: 16px; box-shadow: 0 12px 30px #15211880; white-space: nowrap; }
+  .tool { background: transparent; color: #c2d0b9; border: 1px solid transparent; border-radius: 10px; padding: 10px 14px; pointer-events: auto; font-size: 12px; }
+  .tool.active { background: #cbe99a; color: #263d27; font-weight: 700; }
+  .key { font-size: 10px; opacity: .7; margin-right: 5px; }
+  .bottom-note { font-size: 11px; color: #a8bba4; padding: 0 10px; }
+  .notice { position: absolute; bottom: 103px; left: 50%; transform: translateX(-50%); background: #192b20ec; border: 1px solid #aeca8c44; padding: 9px 16px; border-radius: 100px; font-size: 12px; color: #e3eed9; }
+  .panel { position: absolute; right: 30px; top: 100px; width: 260px; max-height: calc(100vh - 180px); overflow-y: auto; padding: 16px; background: #17251ef2; border: 1px solid #adc59455; border-radius: 16px; box-shadow: 0 12px 40px #101a1360; pointer-events: auto; }
+  .panel[hidden] { display: none; }
+  #craftButtons[hidden], #smeltButton[hidden], #cookButtons[hidden] { display: none; }
+  .panel h2 { margin: 4px 0 12px; font: 600 18px "Space Grotesk", sans-serif; }
+  .panel p { color: #b7c9a5; font-size: 12px; line-height: 1.4; }
+  .piece-list { display: grid; gap: 6px; }
+  .piece, .storage-button { border: 1px solid #607c57; border-radius: 9px; color: #e8f4dc; background: #ffffff0b; padding: 9px; text-align: left; }
+  .piece span { float: right; color: #bfd2a7; font-size: 11px; }
+  .piece.selected { background: #cbe99a; color: #263d27; border-color: #cbe99a; font-weight: 700; }
+  .piece.selected span { color: #405d34; }
+  .storage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .storage-button { text-align: center; font-size: 11px; }
+  .panel input { padding: 8px; margin-bottom: 8px; }
+  .panel select { width: 100%; color: white; background: #111f18; border: 1px solid #668260; border-radius: 9px; padding: 8px; margin-bottom: 8px; }
+  .panel .inventory-list { white-space: pre-line; font-size: 11px; }
+  .social-row { margin: 8px 0; padding: 8px; border: 1px solid #607c57; border-radius: 9px; font-size: 12px; overflow-wrap: anywhere; }
+  .social-row button { margin: 6px 4px 0 0; }
+  .chat-log { height: 190px; overflow-y: auto; overflow-wrap: anywhere; font-size: 12px; line-height: 1.5; }
+  .chat-log p { margin: 4px 0; color: #eef4dd; }
+  .overlay { position: absolute; inset: 0; display: grid; place-items: center; background: #101b17c9; padding: 20px; }
+  .overlay[hidden] { display: none; }
+  .card { width: min(440px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; background: #1c2d22; border: 1px solid #b1cd8945; border-radius: 24px; padding: 34px; box-shadow: 0 24px 80px #07110cb0; }
+  .card .eyebrow { color: #cce99d; }
+  h1 { font: 700 42px/1 "Space Grotesk", sans-serif; margin: 13px 0; letter-spacing: -.05em; }
+  .card p { color: #b9cbb1; line-height: 1.6; font-size: 14px; }
+  .card label { display: block; font-size: 11px; color: #d7e6cc; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .12em; font-weight: 700; }
+  input { width: 100%; color: white; background: #111f18; border: 1px solid #668260; border-radius: 10px; padding: 13px; outline: none; }
+  input:focus { border-color: #d0ed9c; }
+  .primary { width: 100%; border: 0; background: #d0ec9e; color: #20351f; padding: 14px; margin-top: 14px; border-radius: 10px; font-weight: 700; }
+  .secondary { width: 100%; border: 1px solid #79916b; background: transparent; color: #e8f4dc; padding: 12px; margin-top: 9px; border-radius: 10px; font-weight: 700; }
+  .card button:disabled { opacity: .5; cursor: wait; }
+  .card .disclaimer { font-size: 12px; color: #e5c992; margin: 14px 0 0; }
+  .card .compact { margin-top: 12px; }
+  .error { color: #ffb6a4 !important; min-height: 20px; margin: 10px 0 0 !important; font-size: 12px !important; }
+  @media (max-width: 650px) {
+    .top { padding: 16px; } .side { top: 75px; left: 16px; width: 165px; padding: 12px; }
+    .side h2 { font-size: 15px; } .hint, .bottom-note { display: none; }
+    .bottom { bottom: 12px; max-width: calc(100vw - 20px); overflow-x: auto; } .tool { padding: 9px; } .notice { bottom: 78px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Wildlands game world"></canvas>
+<div class="hud">
+  <div class="top">
+    <div class="brand"><div class="mark">✳</div><div><strong>WILDLANDS</strong><span>A shared survival world</span></div></div>
+    <div class="live"><i></i><span id="connection">CONNECTING</span></div>
+  </div>
+  <div class="side">
+    <div class="eyebrow">Your survivor</div><h2 id="survivor">The wilderness awaits</h2>
+    <div class="stat"><div class="stat-label"><span>Health</span><span id="healthText">100 / 100</span></div><div class="bar"><b id="health"></b></div></div>
+    <div class="stat"><div class="stat-label"><span>Hunger</span><span id="hungerText">100 / 100</span></div><div class="bar hunger"><b id="hunger"></b></div></div>
+    <div class="resources">
+      <div class="resource">WOOD<strong id="wood">0</strong><span id="oreCounts" class="resource-detail"></span></div>
+      <div class="resource">FOOD<strong id="berries">0</strong><span class="resource-detail">Berries</span></div>
+    </div>
+    <p id="zoneText" class="hint">Surface</p>
+    <p id="buffText" class="buff"></p>
+    <p class="hint">Left-click to gather or attack. Right-click caves, doors, chests and stations to use them.</p>
+  </div>
+  <div class="notice" id="notice">WASD to move · Shift to sprint · left-click to gather or attack</div>
+  <div class="bottom">
+    <button class="tool active" id="attack"><span class="key">1</span> Gather / Attack</button>
+    <button class="tool" id="build"><span class="key">B</span> Build menu</button>
+    <button class="tool" id="inventory"><span class="key">I</span> Inventory</button>
+    <button class="tool" id="eat"><span class="key">R</span> Eat</button>
+    <button class="tool" id="staff" hidden>Portal Staff</button>
+    <button class="tool" id="loopMode" hidden>Loop attack</button>
+    <button class="tool" id="usePortal" hidden><span class="key">G</span> Use portal</button>
+    <button class="tool" id="friends">Friends</button>
+    <button class="tool" id="guild">Guild</button>
+    <button class="tool" id="chat">Chat</button>
+    <span class="bottom-note">WASD to move · Shift to sprint</span>
+  </div>
+  <div class="panel" id="buildMenu" hidden>
+    <div class="eyebrow">Survival building</div>
+    <h2>Choose a piece</h2>
+    <p id="stashStatus">Place your free stash first. Only you can build within 8 tiles of it.</p>
+    <div class="piece-list">
+      <button class="piece" data-piece="stash">Stash <span>Free · one per player</span></button>
+      <button class="piece selected" data-piece="wall">Wall <span>5 wood</span></button>
+      <button class="piece" data-piece="door">Door <span>6 wood</span></button>
+      <button class="piece" data-piece="floor">Floor <span>3 wood</span></button>
+      <button class="piece" data-piece="roof">Roof <span>4 wood</span></button>
+      <button class="piece" data-piece="chest">Storage chest <span>8 wood</span></button>
+      <button class="piece" data-piece="bench">Crafting bench <span>12 wood</span></button>
+      <button class="piece" data-piece="furnace">Furnace <span>15 wood</span></button>
+      <button class="piece" data-piece="cooking">Cooking station <span>12 wood</span></button>
+      <button class="piece" data-piece="spikes">Spike trap <span>8 wood</span></button>
+      <button class="piece" data-piece="pit">Pit trap <span>10 wood</span></button>
+      <button class="piece" data-piece="hopper">Hopper <span>12 wood</span></button>
+      <button class="piece" data-piece="turret">Turret <span>20 wood</span></button>
+      <button class="piece" data-piece="reinforced">Reinforced wall <span>15 wood</span></button>
+    </div>
+    <p>Left-click nearby ground to place. Defenses spare their builder and guildmates.</p>
+  </div>
+  <div class="panel" id="staffPanel" hidden>
+    <div class="eyebrow">Sloth god weapon</div>
+    <h2>Portal Staff</h2>
+    <p>Creates linked portals on your current level for you and your guild. Choose open destination coordinates.</p>
+    <label for="portalX">Destination X tile</label>
+    <input id="portalX" type="number" min="0" max="127" value="0">
+    <label for="portalY">Destination Y tile</label>
+    <input id="portalY" type="number" min="0" max="127" value="0">
+    <label for="portalRadius">Radius in tiles (1–8)</label>
+    <input id="portalRadius" type="number" min="1" max="8" value="2">
+    <button class="storage-button" id="createPortal">Open portal</button>
+    <p>Portals last two minutes. Press G while inside to travel. Use Loop attack and hold left-click on an enemy for up to five seconds.</p>
+    <button class="storage-button" id="closeStaff">Close</button>
+  </div>
+  <div class="panel" id="chestPanel" hidden>
+    <div class="eyebrow">Shared storage</div>
+    <h2 id="storageTitle">Storage chest</h2>
+    <p id="chestContents"></p>
+    <label for="chestResource">Resource</label>
+    <select id="chestResource"></select>
+    <label for="amount">Amount to move</label>
+    <input id="amount" type="number" min="1" max="1000000" value="1">
+    <div class="storage-grid">
+      <button class="storage-button" data-direction="deposit">Deposit</button>
+      <button class="storage-button" data-direction="withdraw">Take</button>
+    </div>
+    <p id="storageHint">Anyone can open this chest. Its contents are lost if it is destroyed.</p>
+    <button class="storage-button" id="closeChest">Close</button>
+  </div>
+  <div class="panel" id="stationPanel" hidden>
+    <div class="eyebrow">Survival crafting</div>
+    <h2 id="stationTitle"></h2>
+    <p id="stationDescription"></p>
+    <label id="stationMaterialLabel" for="stationMaterial">Material</label>
+    <select id="stationMaterial"></select>
+    <div id="craftButtons" class="piece-list">
+      <button class="storage-button" data-craft="pick">Craft pick · 3 ingots + 2 wood</button>
+      <button class="storage-button" data-craft="sword">Craft sword · 4 ingots + 2 wood</button>
+      <button class="storage-button" data-craft="armor">Craft armor · 6 ingots + 2 wood</button>
+    </div>
+    <button class="storage-button" id="smeltButton">Refine 2 ore + 1 wood → 1 ingot</button>
+    <div id="cookButtons" class="piece-list" hidden>
+      <button class="storage-button" data-cook="pork_meal">Pork meal · strength</button>
+      <button class="storage-button" data-cook="beef_meal">Beef meal · strength</button>
+      <button class="storage-button" data-cook="chicken_meal">Chicken meal · speed</button>
+    </div>
+    <p id="stationGearHint">Wildite gear also needs one wild trim. Crafting replaces your old item; protected gear cannot be replaced until its recovery is used.</p>
+    <button class="storage-button" id="closeStation">Close</button>
+  </div>
+  <div class="panel" id="inventoryPanel" hidden>
+    <div class="eyebrow">Your supplies</div>
+    <h2>Inventory &amp; gear</h2>
+    <p id="inventoryContents" class="inventory-list"></p>
+    <div class="piece-list">
+      <button class="storage-button" data-protect="pick">Protect pick</button>
+      <button class="storage-button" data-protect="sword">Protect sword</button>
+      <button class="storage-button" data-protect="armor">Protect armor</button>
+      <button class="storage-button" data-unequip="pick">Unequip pick</button>
+      <button class="storage-button" data-unequip="sword">Unequip sword</button>
+      <button class="storage-button" data-unequip="armor">Unequip armor</button>
+    </div>
+    <h2>Drop or equip</h2>
+    <label for="inventoryResource">Item</label>
+    <select id="inventoryResource"></select>
+    <label for="dropAmount">Amount to drop</label>
+    <input id="dropAmount" type="number" min="1" max="1000000" value="1">
+    <div class="storage-grid">
+      <button class="storage-button" id="dropItem">Drop</button>
+      <button class="storage-button" id="equipItem">Equip gear</button>
+    </div>
+    <p>Right-click item bags to pick them up. Bags disappear after 10 minutes.</p>
+    <h2>Meals</h2>
+    <div class="piece-list">
+      <button class="storage-button" data-eat-meal="pork_meal">Eat pork meal · strength</button>
+      <button class="storage-button" data-eat-meal="beef_meal">Eat beef meal · strength</button>
+      <button class="storage-button" data-eat-meal="chicken_meal">Eat chicken meal · speed</button>
+    </div>
+    <p>Use a recovery orb to save one equipped item through one death. New survivors start with one; the deepest guardian drops more.</p>
+    <button class="storage-button" id="closeInventory">Close</button>
+  </div>
+  <div class="panel" id="friendsPanel" hidden>
+    <div class="eyebrow">Survive together</div>
+    <h2>Friends</h2>
+    <p id="friendsGuest">Log in to add friends and request teleports.</p>
+    <div id="friendsContent" hidden>
+      <form id="friendForm">
+        <label for="friendName">Account username</label>
+        <input id="friendName" maxlength="16" minlength="2" required>
+        <button class="storage-button" type="submit">Send friend request</button>
+      </form>
+      <p>Teleport requests expire after one minute. Accept only if you trust the player.</p>
+      <div id="friendList"></div>
+    </div>
+    <button class="storage-button" id="closeFriends">Close</button>
+  </div>
+  <div class="panel" id="guildPanel" hidden>
+    <div class="eyebrow">Survive together</div>
+    <h2>Guild</h2>
+    <p id="guildGuest">Log in to create or join a guild.</p>
+    <div id="guildContent" hidden>
+      <div id="guildNoMembership" hidden>
+        <form id="guildCreateForm">
+          <label for="guildName">Guild name</label>
+          <input id="guildName" maxlength="16" minlength="2" required>
+          <button class="storage-button" type="submit">Create guild</button>
+        </form>
+        <div id="guildInvites"></div>
+      </div>
+      <div id="guildMembership" hidden>
+        <p id="guildDetails"></p>
+        <form id="guildInviteForm">
+          <label for="guildInviteName">Account username</label>
+          <input id="guildInviteName" maxlength="16" minlength="2" required>
+          <button class="storage-button" type="submit">Invite player</button>
+        </form>
+        <div id="guildMembers"></div>
+        <div id="guildPending"></div>
+        <button class="storage-button" id="guildLeave">Leave guild</button>
+        <button class="storage-button" id="guildDisband">Disband guild</button>
+      </div>
+      <p>Guildmates cannot hurt each other. Their defenses spare you, but buildings can still be damaged.</p>
+    </div>
+    <button class="storage-button" id="closeGuild">Close</button>
+  </div>
+  <div class="panel" id="chatPanel" hidden>
+    <div class="eyebrow">Stay in touch</div>
+    <h2>Chat</h2>
+    <p>Local chat reaches nearby players; guild chat reaches online guildmates anywhere.</p>
+    <div class="chat-log" id="chatLog" role="log" aria-live="polite"></div>
+    <form id="chatForm">
+      <label for="chatChannel">Channel</label>
+      <select id="chatChannel"><option value="chat">Local</option><option value="guild_chat" disabled>Guild</option></select>
+      <label for="chatInput">Message</label>
+      <input id="chatInput" maxlength="200" required autocomplete="off">
+      <button class="storage-button" type="submit">Send</button>
+    </form>
+    <p>A basic profanity filter is active but may miss messages.</p>
+    <button class="storage-button" id="closeChat">Close</button>
+  </div>
+</div>
+<div class="overlay" id="tutorial" hidden>
+  <div class="card">
+    <div class="eyebrow" id="tutorialStep"></div>
+    <h1 id="tutorialTitle"></h1>
+    <p id="tutorialText"></p>
+    <button class="primary" id="tutorialNext" type="button">Next →</button>
+  </div>
+</div>
+<div class="overlay" id="welcome" hidden>
+  <form class="card" id="joinForm">
+    <div class="eyebrow">A world that doesn't wait</div>
+    <h1>Enter the wild.</h1>
+    <p>Log in to continue your survivor on another device, or start a new account.</p>
+    <label class="compact" for="name">Account username</label>
+    <input id="name" maxlength="16" minlength="2" placeholder="Enter your account username" autocomplete="username" required>
+    <label class="compact" for="password">Password (accounts only)</label>
+    <input id="password" type="password" maxlength="128" placeholder="At least 8 characters" autocomplete="current-password">
+    <button class="primary" type="submit" name="action" value="login">Log in →</button>
+    <button class="secondary" type="submit" name="action" value="register">Create account</button>
+    <button class="secondary" id="guest" type="button">Play as guest</button>
+    <button class="secondary" id="newGuest" type="button" hidden>Discard missing guest and start a new one</button>
+    <p class="disclaimer">Guests receive an automatic name like Guest123. Guest progress is only accessible from this browser. If you clear its data or switch devices, you cannot recover it. Create an account to save progress you can log into elsewhere.</p>
+    <p class="error" id="error" role="alert"></p>
+  </form>
+</div>
+<div class="overlay" id="dead" hidden>
+  <div class="card">
+    <div class="eyebrow">Your journey isn't over</div><h1>You fell.</h1>
+    <p>Your carried resources and unprotected gear are gone. Protected gear survives once; your buildings remain out there.</p>
+    <button class="primary" id="respawn">Respawn somewhere new →</button>
+  </div>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const canvas = $('game'), ctx = canvas.getContext('2d');
+  const CELL = 64, SX = .85, SY = .425;
+  let state = null, socket = null, mode = 'attack', mouse = null, joined = false, retry = null, errorShown = false;
+  let selectedPiece = 'wall', openChest = null, openStation = null, noticeTimer = null;
+  let attackTimer = null, attackPointer = null, loopPointer = null, camera = null;
+  let positions = new Map();
+  let animalPositions = new Map();
+  let mobPositions = new Map();
+  let swings = new Map(), localSwing = null, lastLocalSwing = -Infinity;
+  let localPosition = null, localFrameTime = 0, lastStateTime = 0;
+  let nearbyTrees = new Set(), nearbySolids = new Set();
+  let token = '';
+  let account = false;
+  let socialSignature = '', guildSignature = '', unreadChat = 0;
+  let playerName = localStorage.getItem('wildlands-name') || '';
+  const keys = new Set();
+  const materials = ['copper','iron','gold','diamond','pyroite','wildite'];
+  const resourceNames = ['wood','berries',...materials.flatMap(m => [`${m}_ore`, `${m}_ingot`]),'wild_trim','recovery',
+    'raw_pork','raw_beef','raw_chicken','pork_meal','beef_meal','chicken_meal',
+    ...materials.flatMap(m => [`${m}_pick`, `${m}_sword`, `${m}_armor`]), 'portal_staff'];
+  function label(value) { return value === 'recovery' ? 'Recovery Orb' : value.replaceAll('_', ' ').replace(/\b\w/g, c => c.toUpperCase()); }
+  function updateResources(p) {
+    $('wood').textContent = p.wood;
+    $('berries').textContent = p.berries;
+    const ores = materials.filter(material => p.inventory[`${material}_ore`] > 0)
+      .map(material => `${label(material)} ore: ${p.inventory[`${material}_ore`]}`).join('\n');
+    if ($('oreCounts').textContent !== ores) $('oreCounts').textContent = ores;
+  }
+  for (const [select, values] of [[$('chestResource'), resourceNames], [$('inventoryResource'), resourceNames],
+                                  [$('stationMaterial'), materials]]) {
+    for (const value of values) {
+      const option = document.createElement('option');
+      option.value = value; option.textContent = label(value); select.append(option);
+    }
+  }
+  $('name').value = playerName;
+  function resize() {
+    canvas.width = Math.round(innerWidth * devicePixelRatio);
+    canvas.height = Math.round(innerHeight * devicePixelRatio);
+    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  }
+  window.addEventListener('resize', resize); resize();
+  function send(data) { if (socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(data)); }
+  const tutorialPages = [
+    {title: 'Find your footing.', text: 'Use WASD or the arrow keys to move. Hold Shift to sprint. The camera follows your survivor.'},
+    {title: 'Gather and survive.', text: 'Left-click or hold on nearby trees to gather wood and berries. Press R to eat berries when you are hungry.'},
+    {title: 'Build. Defend. Repeat.', text: 'Press B to choose a building piece, then left-click nearby ground to place it. Right-click doors and chests to use them. Other players can attack you and your base, even while you are offline.'}
+  ];
+  let tutorialPage = 0;
+  function showTutorialPage() {
+    const page = tutorialPages[tutorialPage];
+    $('tutorialStep').textContent = `Survival basics · ${tutorialPage + 1} / ${tutorialPages.length}`;
+    $('tutorialTitle').textContent = page.title;
+    $('tutorialText').textContent = page.text;
+    $('tutorialNext').textContent = tutorialPage === tutorialPages.length - 1 ? 'Choose how to play →' : 'Next →';
+  }
+  $('tutorialNext').onclick = () => {
+    if (++tutorialPage < tutorialPages.length) showTutorialPage();
+    else {
+      localStorage.setItem('wildlands-tutorial', 'done');
+      $('tutorial').hidden = true;
+      $('welcome').hidden = false;
+    }
+  };
+  if (localStorage.getItem('wildlands-tutorial') === 'done') $('welcome').hidden = false;
+  else { showTutorialPage(); $('tutorial').hidden = false; }
+  $('connection').textContent = 'NOT CONNECTED';
+  function busy(value) {
+    for (const button of $('joinForm').querySelectorAll('button')) button.disabled = value;
+  }
+  function connect(join) {
+    clearTimeout(retry);
+    errorShown = false;
+    busy(true);
+    $('connection').textContent = 'CONNECTING';
+    socket = new WebSocket(`${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`);
+    socket.onopen = () => {
+      send({type: 'join', ...join});
+      delete join.password;
+      $('password').value = '';
+    };
+    socket.onmessage = event => {
+      const data = JSON.parse(event.data);
+      if (data.type === 'error') {
+        errorShown = true; joined = false; $('error').textContent = data.message;
+        $('newGuest').hidden = data.message !== 'This saved survivor was not found on this server.';
+        $('welcome').hidden = false; $('connection').textContent = 'OFFLINE';
+      } else if (data.type === 'joined') {
+        token = data.token; playerName = data.name; account = data.account;
+        if (!account) localStorage.setItem('wildlands-token', token);
+        else localStorage.setItem('wildlands-name', playerName);
+        $('survivor').textContent = playerName;
+        $('welcome').hidden = true; $('error').textContent = '';
+        $('connection').textContent = 'WORLD ONLINE'; joined = true; busy(false); move();
+      } else if (data.type === 'state') {
+        const now = performance.now();
+        const relocated = state && (state.you.zone !== data.you.zone ||
+          state.you.teleportSeq !== data.you.teleportSeq || (state.you.hp <= 0) !== (data.you.hp <= 0));
+        if (relocated) {
+          positions.clear(); animalPositions.clear(); mobPositions.clear(); keys.clear(); move(); setMode('attack'); closeStation();
+          swings.clear(); localSwing = null; lastLocalSwing = -Infinity;
+          $('inventoryPanel').hidden = true;
+        }
+        if (!localPosition || relocated || (data.you.trapped && !state?.you.trapped) ||
+            Math.hypot(data.you.x - localPosition.x, data.you.y - localPosition.y) > 100) {
+          localPosition = {x: data.you.x, y: data.you.y};
+          localFrameTime = now;
+        }
+        lastStateTime = now;
+        nearbyTrees = new Set(data.trees.map(([x, y]) => `${x},${y}`));
+        nearbySolids = new Set(data.walls.map(([x, y]) => `${x},${y}`));
+        for (const piece of data.structures) {
+          if (['chest','stash','bench','furnace','cooking','turret','reinforced'].includes(piece.kind) ||
+              (piece.kind === 'door' && !piece.opened)) nearbySolids.add(`${piece.gx},${piece.gy}`);
+        }
+        updatePositions(data.players, now);
+        animalPositions = updateCreaturePositions(animalPositions, data.animals, now);
+        mobPositions = updateCreaturePositions(mobPositions, data.mobs || [], now);
+        state = data;
+        const p = state.you;
+        $('staff').hidden = !p.hasPortalStaff;
+        $('loopMode').hidden = !p.hasPortalStaff;
+        $('usePortal').hidden = !data.portal || !data.portal.canUse;
+        if (!p.hasPortalStaff) {
+          $('staffPanel').hidden = true;
+          if (mode === 'loop') setMode('attack');
+        }
+        $('health').style.width = `${p.hp}%`; $('healthText').textContent = `${Math.ceil(p.hp)} / 100`;
+        $('hunger').style.width = `${p.hunger}%`; $('hungerText').textContent = `${Math.ceil(p.hunger)} / 100`;
+        updateResources(p);
+        $('stashStatus').textContent = p.stash
+          ? `Your stash: ${p.stash[0]}, ${p.stash[1]} · Build within 8 tiles.`
+          : 'Place your free stash first. Only you can build within 8 tiles of it.';
+        $('buffText').textContent = [...(p.trapped ? ['Trapped!'] : []),
+          ...['strength','speed'].filter(effect => p.buffs[effect] > 0)
+            .map(effect => `${label(effect)}: ${p.buffs[effect]}s`)].join(' · ');
+        const zoneNames = {surface:'Surface', cave:'Cave level 1', deep:'Deep cave', deep2:'Deep cave level 2'};
+        const stairs = p.zone === 'surface' ? '' : p.zone === 'deep2' ? ' · Up: 8, 8' : ' · Up: 8, 8 · Down: 24, 24';
+        $('zoneText').textContent = `${zoneNames[p.zone]} · ${Math.floor(p.x / CELL)}, ${Math.floor(p.y / CELL)}${stairs}${p.zone === 'surface' ? '' : ' · Guardian: 32, 32'}`;
+        $('dead').hidden = p.hp > 0;
+        if (p.hp <= 0) { stopAttack(); closeChest(); closeStation(); $('inventoryPanel').hidden = true; }
+        updateChest();
+        updateStation();
+        updateInventory();
+        updateSocial(data.social);
+        updateGuild(data.guild);
+      } else if (data.type === 'chat' || data.type === 'guild_chat') {
+        const line = document.createElement('p');
+        line.textContent = `${data.type === 'guild_chat' ? '[Guild] ' : ''}${data.name}: ${data.text}`;
+        $('chatLog').append(line);
+        while ($('chatLog').children.length > 50) $('chatLog').firstElementChild.remove();
+        $('chatLog').scrollTop = $('chatLog').scrollHeight;
+        if ($('chatPanel').hidden) {
+          unreadChat++;
+          $('chat').textContent = `Chat (${unreadChat})`;
+        }
+      } else if (data.type === 'notice') {
+        showNotice(data.message);
+      } else if (data.type === 'chest') {
+        setMode('attack');
+        closeStation(); $('inventoryPanel').hidden = true;
+        openChest = {gx: data.gx, gy: data.gy, storage: data.storage || 'chest'};
+        $('storageTitle').textContent = openChest.storage === 'stash' ? 'Stash' : 'Storage chest';
+        $('storageHint').textContent = openChest.storage === 'stash'
+          ? 'Anyone can open this stash. Its contents drop when it is destroyed.'
+          : 'Anyone can open this chest. Its contents are lost if it is destroyed.';
+        $('buildMenu').hidden = true;
+        $('chestPanel').hidden = false;
+        updateChest();
+      } else if (data.type === 'station') {
+        setMode('attack'); closeStation(); $('inventoryPanel').hidden = true;
+        openStation = {gx: data.gx, gy: data.gy, station: data.station};
+        $('stationTitle').textContent = data.station === 'bench' ? 'Crafting bench' : data.station === 'furnace' ? 'Furnace' : 'Cooking station';
+        $('stationDescription').textContent = data.station === 'bench'
+          ? 'Craft gear from refined ingots. Higher tiers need better picks to mine.'
+          : data.station === 'furnace' ? 'Refine ores into ingots, including diamond and wildite.'
+          : 'Each meal needs 1 matching raw meat, 1 berry, and 1 wood. Eat it from your inventory.';
+        $('craftButtons').hidden = data.station !== 'bench';
+        $('smeltButton').hidden = data.station !== 'furnace';
+        $('cookButtons').hidden = data.station !== 'cooking';
+        $('stationMaterial').hidden = data.station === 'cooking';
+        $('stationMaterialLabel').hidden = data.station === 'cooking';
+        $('stationGearHint').hidden = data.station !== 'bench';
+        $('stationPanel').hidden = false;
+        updateStation();
+      }
+    };
+    socket.onclose = () => {
+      $('connection').textContent = 'DISCONNECTED'; keys.clear(); stopAttack(); stopLoop(); closeChest(); closeStation(); busy(false);
+      localPosition = null;
+      mobPositions.clear();
+      swings.clear(); localSwing = null; lastLocalSwing = -Infinity;
+      if (!errorShown && joined) retry = setTimeout(() => connect({method: account ? 'session' : 'guest', token}), 2000);
+      else if (!errorShown) { $('welcome').hidden = false; $('error').textContent = 'Could not connect. Is the server running?'; }
+    };
+  }
+  $('joinForm').addEventListener('submit', event => {
+    event.preventDefault();
+    const password = $('password').value;
+    if (password.length < 8) { $('error').textContent = 'Passwords must be at least 8 characters.'; return; }
+    connect({method: event.submitter?.value || 'login', name: $('name').value.trim(), password});
+  });
+  $('guest').onclick = () => {
+    connect({method: 'guest', token: localStorage.getItem('wildlands-token') || ''});
+  };
+  $('newGuest').onclick = () => {
+    localStorage.removeItem('wildlands-token');
+    $('newGuest').hidden = true;
+    connect({method: 'guest', token: ''});
+  };
+  function setMode(next) {
+    stopAttack();
+    stopLoop();
+    closeChest();
+    closeStation();
+    $('inventoryPanel').hidden = true;
+    $('friendsPanel').hidden = true;
+    $('guildPanel').hidden = true;
+    $('chatPanel').hidden = true;
+    $('staffPanel').hidden = true;
+    if (next === 'build' && state && state.you.zone !== 'surface') {
+      showNotice('Build on the surface, not in the cave.');
+      next = 'attack';
+    }
+    mode = next;
+    $('attack').classList.toggle('active', mode === 'attack');
+    $('build').classList.toggle('active', mode === 'build');
+    $('loopMode').classList.toggle('active', mode === 'loop');
+    $('buildMenu').hidden = mode !== 'build';
+    updateNotice();
+  }
+  function updateNotice() {
+    $('notice').textContent = mode === 'attack' ? 'WASD to move · Shift to sprint · left-click to attack · right-click to use'
+      : mode === 'loop' ? 'Hold left-click on a nearby enemy; release to deal damage.'
+      : `Left-click nearby ground to place ${selectedPiece}`;
+  }
+  function showNotice(message) {
+    clearTimeout(noticeTimer);
+    $('notice').textContent = message;
+    noticeTimer = setTimeout(updateNotice, 3000);
+  }
+  for (const button of document.querySelectorAll('.piece')) button.onclick = () => {
+    selectedPiece = button.dataset.piece;
+    for (const piece of document.querySelectorAll('.piece')) piece.classList.toggle('selected', piece === button);
+    updateNotice();
+  };
+  function closeChest() {
+    openChest = null;
+    $('chestPanel').hidden = true;
+  }
+  function updateChest() {
+    if (!openChest || !state) return;
+    const chest = state.structures.find(s => s.kind === openChest.storage && s.gx === openChest.gx && s.gy === openChest.gy);
+    const x = openChest.gx * CELL + CELL / 2, y = openChest.gy * CELL + CELL / 2;
+    if (!chest || Math.hypot(state.you.x - x, state.you.y - y) > 92) {
+      closeChest();
+      showNotice('Storage is gone or out of reach.');
+      return;
+    }
+    const contents = {wood:chest.wood, berries:chest.berries, ...chest.items};
+    $('chestContents').textContent = `In ${openChest.storage}: ` + (Object.entries(contents).filter(([,n]) => n > 0)
+      .map(([item,n]) => `${n} ${label(item)}`).join(' · ') || 'empty');
+  }
+  $('closeChest').onclick = closeChest;
+  for (const button of document.querySelectorAll('.storage-button[data-direction]')) button.onclick = () => {
+    const input = $('amount'), amount = Number(input.value);
+    if (!input.reportValidity() || !Number.isInteger(amount)) return;
+    if (openChest) send({type: 'transfer', ...openChest, resource: $('chestResource').value, direction: button.dataset.direction, amount});
+  };
+  function closeStation() { openStation = null; $('stationPanel').hidden = true; }
+  function updateStation() {
+    if (!openStation || !state) return;
+    const x = openStation.gx * CELL + CELL / 2, y = openStation.gy * CELL + CELL / 2;
+    if (!state.structures.some(s => s.kind === openStation.station && s.gx === openStation.gx && s.gy === openStation.gy)
+        || Math.hypot(state.you.x - x, state.you.y - y) > 92) {
+      closeStation(); showNotice('Station is gone or out of reach.');
+    }
+  }
+  function updateInventory() {
+    if (!state || $('inventoryPanel').hidden) return;
+    const p = state.you, items = Object.entries(p.inventory).filter(([,count]) => count > 0)
+      .map(([item,count]) => `${label(item)}: ${count}`);
+    const gear = ['pick','sword','armor'].map(slot =>
+      `${label(slot)}: ${p.equipment[slot] ? label(p.equipment[slot]) : 'None'}${p.protected[slot] ? ' (protected once)' : ''}`);
+    $('inventoryContents').textContent = [...gear, '', ...(items.length ? items : ['No ores or special items yet.'])].join('\n');
+    for (const button of document.querySelectorAll('[data-protect]')) {
+      button.textContent = `${p.protected[button.dataset.protect] ? 'Remove protection from' : 'Protect'} ${button.dataset.protect}`;
+    }
+  }
+  $('closeStation').onclick = closeStation;
+  $('smeltButton').onclick = () => { if (openStation) send({type:'smelt', ...openStation, material:$('stationMaterial').value}); };
+  for (const button of document.querySelectorAll('[data-cook]')) button.onclick = () => {
+    if (openStation) send({type:'cook', ...openStation, meal:button.dataset.cook});
+  };
+  for (const button of document.querySelectorAll('[data-eat-meal]')) button.onclick = () => {
+    send({type:'eat_meal', meal:button.dataset.eatMeal});
+  };
+  for (const button of document.querySelectorAll('[data-craft]')) button.onclick = () => {
+    if (openStation) send({type:'craft', ...openStation, material:$('stationMaterial').value, slot:button.dataset.craft});
+  };
+  for (const button of document.querySelectorAll('[data-protect]')) button.onclick = () => {
+    const slot = button.dataset.protect, protectedItem = state && state.you.protected[slot];
+    if (protectedItem && !confirm('Remove this protection? The recovery item will not be refunded.')) return;
+    send({type:protectedItem ? 'unprotect' : 'protect', slot});
+  };
+  for (const button of document.querySelectorAll('[data-unequip]')) button.onclick = () => {
+    send({type: 'unequip', slot: button.dataset.unequip});
+  };
+  $('dropItem').onclick = () => {
+    const input = $('dropAmount'), amount = Number(input.value);
+    if (!input.reportValidity() || !Number.isInteger(amount)) return;
+    send({type: 'drop', item: $('inventoryResource').value, amount});
+  };
+  $('equipItem').onclick = () => send({type: 'equip', item: $('inventoryResource').value});
+  $('closeInventory').onclick = () => { $('inventoryPanel').hidden = true; };
+  $('inventory').onclick = () => {
+    const show = $('inventoryPanel').hidden;
+    setMode('attack');
+    $('inventoryPanel').hidden = !show;
+    updateInventory();
+  };
+  $('staff').onclick = () => {
+    const show = $('staffPanel').hidden;
+    setMode('attack');
+    $('staffPanel').hidden = !show;
+  };
+  $('closeStaff').onclick = () => { $('staffPanel').hidden = true; };
+  $('createPortal').onclick = () => {
+    const fields = [$('portalX'), $('portalY'), $('portalRadius')];
+    if (!fields.every(field => field.reportValidity())) return;
+    const [gx, gy, radius] = fields.map(field => Number(field.value));
+    if (![gx, gy, radius].every(Number.isInteger)) { showNotice('Use whole numbers for coordinates and size.'); return; }
+    send({type:'portal_create', gx, gy, radius});
+  };
+  $('loopMode').onclick = () => setMode(mode === 'loop' ? 'attack' : 'loop');
+  function usePortal() {
+    if (!state || !state.portal || !state.portal.canUse) { showNotice('No usable portal is nearby.'); return; }
+    const portal = state.portal, p = state.you;
+    const sides = ['entry', 'exit'].map(side => ({side, distance: Math.hypot(p.x - portal[side][0], p.y - portal[side][1])}));
+    sides.sort((a, b) => a.distance - b.distance);
+    if (sides[0].distance > portal.radius) { showNotice('Move inside the portal first.'); return; }
+    send({type:'portal_use', side:sides[0].side});
+  }
+  $('usePortal').onclick = usePortal;
+  $('attack').onclick = () => setMode('attack');
+  $('build').onclick = () => setMode('build');
+  $('eat').onclick = () => send({type: 'eat'});
+  $('respawn').onclick = () => send({type: 'respawn'});
+  function sendSocial(data) {
+    if (!socket || socket.readyState !== WebSocket.OPEN) { showNotice('Connect to use social features.'); return; }
+    send(data);
+  }
+  function updateSocial(social) {
+    $('friendsGuest').hidden = !!social;
+    $('friendsContent').hidden = !social;
+    const pending = social ? social.incoming.length + social.teleportIncoming.length : 0;
+    $('friends').textContent = pending ? `Friends (${pending})` : 'Friends';
+    const signature = JSON.stringify(social);
+    if (signature === socialSignature) return;
+    socialSignature = signature;
+    const list = $('friendList');
+    list.replaceChildren();
+    if (!social) return;
+    function row(title, actions) {
+      const box = document.createElement('div'), label = document.createElement('div');
+      box.className = 'social-row'; label.textContent = title; box.append(label);
+      for (const [text, type, name] of actions) {
+        const button = document.createElement('button');
+        button.className = 'storage-button'; button.textContent = text;
+        button.onclick = () => {
+          if (type === 'friend_remove' && !confirm(`Remove ${name} from your friends?`)) return;
+          sendSocial({type, name});
+        };
+        box.append(button);
+      }
+      list.append(box);
+    }
+    for (const name of social.incoming) row(`${name} wants to be friends`, [['Accept','friend_accept',name],['Decline','friend_decline',name]]);
+    for (const name of social.outgoing) row(`Friend request sent to ${name}`, [['Cancel','friend_cancel',name]]);
+    for (const name of social.teleportIncoming) row(`${name} wants to teleport to you`, [['Accept','teleport_accept',name],['Decline','teleport_decline',name]]);
+    for (const name of social.teleportOutgoing) row(`Teleport request sent to ${name}`, [['Cancel','teleport_cancel',name]]);
+    for (const friend of social.friends) {
+      const actions = friend.online ? [['Request teleport','teleport_request',friend.name]] : [];
+      actions.push(['Remove','friend_remove',friend.name]);
+      row(`${friend.name} · ${friend.online ? 'online' : 'offline'}`, actions);
+    }
+    if (!list.children.length) {
+      const empty = document.createElement('p'); empty.textContent = 'No friends or requests yet.'; list.append(empty);
+    }
+  }
+  $('friendForm').onsubmit = event => {
+    event.preventDefault();
+    sendSocial({type:'friend_request', name:$('friendName').value.trim()});
+  };
+  $('friends').onclick = () => {
+    const show = $('friendsPanel').hidden;
+    setMode('attack');
+    $('friendsPanel').hidden = !show;
+  };
+  $('closeFriends').onclick = () => { $('friendsPanel').hidden = true; };
+  function updateGuild(guild) {
+    $('guildGuest').hidden = !!guild;
+    $('guildContent').hidden = !guild;
+    $('guild').textContent = guild && guild.invites.length ? `Guild (${guild.invites.length})` : 'Guild';
+    const guildChat = $('chatChannel').querySelector('option[value="guild_chat"]');
+    guildChat.disabled = !guild || !guild.name;
+    if (guildChat.disabled && $('chatChannel').value === 'guild_chat') $('chatChannel').value = 'chat';
+    const signature = JSON.stringify(guild);
+    if (signature === guildSignature) return;
+    guildSignature = signature;
+    $('guildNoMembership').hidden = !guild || !!guild.name;
+    $('guildMembership').hidden = !guild || !guild.name;
+    if (!guild) return;
+    function row(list, title, actions) {
+      const box = document.createElement('div'), label = document.createElement('div');
+      box.className = 'social-row'; label.textContent = title; box.append(label);
+      for (const [text, type, name] of actions) {
+        const button = document.createElement('button');
+        button.className = 'storage-button'; button.textContent = text;
+        button.onclick = () => {
+          if (type === 'guild_kick' && !confirm(`Remove ${name} from the guild?`)) return;
+          if (type === 'guild_transfer' && !confirm(`Make ${name} the guild leader?`)) return;
+          sendSocial({type, name});
+        };
+        box.append(button);
+      }
+      list.append(box);
+    }
+    const invites = $('guildInvites'), members = $('guildMembers'), pending = $('guildPending');
+    invites.replaceChildren(); members.replaceChildren(); pending.replaceChildren();
+    for (const name of guild.invites) row(invites, `Invitation from ${name}`,
+      [['Join','guild_accept',name], ['Decline','guild_decline',name]]);
+    if (!guild.name) return;
+    $('guildDetails').textContent = `${guild.name} · Leader: ${guild.leader}`;
+    $('guildInviteForm').hidden = !guild.isLeader;
+    $('guildLeave').hidden = guild.isLeader;
+    $('guildDisband').hidden = !guild.isLeader;
+    for (const member of guild.members) {
+      const actions = guild.isLeader && member.name !== playerName
+        ? [['Transfer leadership','guild_transfer',member.name], ['Remove','guild_kick',member.name]] : [];
+      row(members, `${member.name} · ${member.online ? 'online' : 'offline'}`, actions);
+    }
+    for (const name of guild.pending) row(pending, `Invitation sent to ${name}`, [['Cancel','guild_cancel',name]]);
+  }
+  $('guildCreateForm').onsubmit = event => {
+    event.preventDefault();
+    sendSocial({type:'guild_create', name:$('guildName').value.trim()});
+  };
+  $('guildInviteForm').onsubmit = event => {
+    event.preventDefault();
+    sendSocial({type:'guild_invite', name:$('guildInviteName').value.trim()});
+  };
+  $('guildLeave').onclick = () => {
+    if (confirm('Leave this guild?')) sendSocial({type:'guild_leave'});
+  };
+  $('guildDisband').onclick = () => {
+    if (confirm('Disband this guild and remove all members?')) sendSocial({type:'guild_disband'});
+  };
+  $('guild').onclick = () => {
+    const show = $('guildPanel').hidden;
+    setMode('attack');
+    $('guildPanel').hidden = !show;
+  };
+  $('closeGuild').onclick = () => { $('guildPanel').hidden = true; };
+  $('chat').onclick = () => {
+    const show = $('chatPanel').hidden;
+    setMode('attack');
+    $('chatPanel').hidden = !show;
+    if (show) { unreadChat = 0; $('chat').textContent = 'Chat'; }
+  };
+  $('closeChat').onclick = () => { $('chatPanel').hidden = true; };
+  $('chatForm').onsubmit = event => {
+    event.preventDefault();
+    if (!socket || socket.readyState !== WebSocket.OPEN) { showNotice('Connect to send chat.'); return; }
+    send({type:$('chatChannel').value, text:$('chatInput').value});
+    $('chatInput').value = '';
+  };
+  for (const input of [$('friendName'), $('guildName'), $('guildInviteName'), $('chatInput'), $('chatChannel')]) {
+    input.addEventListener('focus', () => { keys.clear(); move(); });
+  }
+  function movementDirection() {
+    const sx = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
+    const sy = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0);
+    const dx = sx / SX + sy / SY, dy = sy / SY - sx / SX;
+    const length = Math.hypot(dx, dy);
+    return {dx: length ? dx / length : 0, dy: length ? dy / length : 0};
+  }
+  function move() { send({type: 'move', ...movementDirection(), sprint: keys.has('shift')}); }
+  window.addEventListener('keydown', event => {
+    if (event.target instanceof HTMLInputElement || event.target.tagName === 'SELECT' || event.target.tagName === 'TEXTAREA') return;
+    const key = event.key.toLowerCase();
+    if (['w','a','s','d','arrowup','arrowleft','arrowdown','arrowright','shift'].includes(key)) {
+      event.preventDefault(); if (!keys.has(key)) { keys.add(key); move(); }
+    } else if (!event.repeat && key === 'b') setMode(mode === 'build' ? 'attack' : 'build');
+    else if (!event.repeat && key === '1') setMode('attack');
+    else if (!event.repeat && key === 'r') send({type: 'eat'});
+    else if (!event.repeat && key === 'i') $('inventory').click();
+    else if (!event.repeat && key === 'g') usePortal();
+  });
+  window.addEventListener('keyup', event => { if (keys.delete(event.key.toLowerCase())) move(); });
+  window.addEventListener('blur', () => { keys.clear(); move(); stopAttack(); stopLoop(); });
+  function positionAt(position, now) {
+    const t = Math.max(0, Math.min(1, (now - position.start) / 100));
+    return {x: position.from.x + (position.to.x - position.from.x) * t,
+            y: position.from.y + (position.to.y - position.from.y) * t};
+  }
+  function updatePositions(players, now) {
+    const next = new Map(), nextSwings = new Map();
+    for (const player of players) {
+      const previous = positions.get(player.publicId);
+      let from = previous ? positionAt(previous, now) : {x: player.x, y: player.y};
+      if (Math.hypot(player.x - from.x, player.y - from.y) > 100) from = {x: player.x, y: player.y};
+      next.set(player.publicId, {from, to: {x: player.x, y: player.y}, start: now});
+      if (!player.id && player.swing) {
+        const swing = swings.get(player.publicId);
+        nextSwings.set(player.publicId, swing && swing.seq === player.swing.seq
+          ? swing : {...player.swing, start: now});
+      }
+    }
+    positions = next;
+    swings = nextSwings;
+  }
+  function displayedPlayer(player, now) {
+    const position = positions.get(player.publicId);
+    return position ? {...player, ...positionAt(position, now)} : player;
+  }
+  function updateCreaturePositions(current, creatures, now) {
+    const next = new Map();
+    for (const creature of creatures) {
+      const previous = current.get(creature.id);
+      let from = previous ? positionAt(previous, now) : {x: creature.x, y: creature.y};
+      if (Math.hypot(creature.x - from.x, creature.y - from.y) > 100) from = {x: creature.x, y: creature.y};
+      next.set(creature.id, {from, to: {x: creature.x, y: creature.y}, start: now});
+    }
+    return next;
+  }
+  function displayedCreature(creature, positions, now) {
+    const position = positions.get(creature.id);
+    return position ? {...creature, ...positionAt(position, now)} : creature;
+  }
+  function blockedLocally(x, y) {
+    if (x < 14 || y < 14 || x > state.worldSize - 14 || y > state.worldSize - 14) return true;
+    if (state.you.zone !== 'surface') return false;
+    const gx = Math.floor(x / CELL), gy = Math.floor(y / CELL);
+    for (let tx = gx - 1; tx <= gx + 1; tx++) {
+      for (let ty = gy - 1; ty <= gy + 1; ty++) {
+        const cx = tx * CELL + CELL / 2, cy = ty * CELL + CELL / 2, key = `${tx},${ty}`;
+        if (nearbySolids.has(key) && Math.abs(x - cx) < 43 && Math.abs(y - cy) < 43) return true;
+        if (nearbyTrees.has(key) && Math.hypot(x - cx, y - cy) < 29) return true;
+      }
+    }
+    return false;
+  }
+  function updateLocalPosition(now) {
+    if (!localPosition) return state.you;
+    const dt = Math.max(0, Math.min((now - localFrameTime) / 1000, 0.05));
+    localFrameTime = now;
+    const {dx, dy} = movementDirection();
+    const moving = (dx !== 0 || dy !== 0) && state.you.hp > 0 && !state.you.trapped &&
+      socket && socket.readyState === WebSocket.OPEN && now - lastStateTime < 300;
+    let blocked = false;
+    if (moving) {
+      const speed = 150 * (state.you.buffs.speed > 0 ? 1.25 : 1) * (keys.has('shift') ? 1.5 : 1);
+      const x = localPosition.x + dx * speed * dt, y = localPosition.y + dy * speed * dt;
+      if (!blockedLocally(x, localPosition.y)) localPosition.x = x;
+      else if (dx) blocked = true;
+      if (!blockedLocally(localPosition.x, y)) localPosition.y = y;
+      else if (dy) blocked = true;
+    }
+    const ex = state.you.x - localPosition.x, ey = state.you.y - localPosition.y;
+    const distance = Math.hypot(ex, ey), allowance = moving && !blocked ? 24 : 0;
+    if (distance > allowance) {
+      const correction = (1 - Math.exp(-12 * dt)) * (distance - allowance) / distance;
+      localPosition.x += ex * correction;
+      localPosition.y += ey * correction;
+    }
+    return {...state.you, ...localPosition};
+  }
+  function project(x, y) {
+    return {x: innerWidth / 2 + (x - camera.x - y + camera.y) * SX,
+            y: innerHeight / 2 + (x - camera.x + y - camera.y) * SY};
+  }
+  function unproject(x, y) {
+    const a = (x - innerWidth / 2) / SX, b = (y - innerHeight / 2) / SY;
+    return {x: camera.x + (a + b) / 2, y: camera.y + (b - a) / 2};
+  }
+  function stopAttack() {
+    clearInterval(attackTimer);
+    attackTimer = null;
+    attackPointer = null;
+  }
+  function stopLoop() {
+    if (loopPointer !== null) send({type: 'loop_stop'});
+    loopPointer = null;
+  }
+  function startLocalSwing(target, now) {
+    if (!socket || socket.readyState !== WebSocket.OPEN || now - lastLocalSwing < 400 ||
+        target.x < 0 || target.y < 0 || target.x >= state.worldSize || target.y >= state.worldSize) return;
+    const mining = target.kind === 'ore';
+    localSwing = {x: target.x, y: target.y, kind: mining ? 'mine' : 'attack',
+      tool: state.you.equipment[mining ? 'pick' : 'sword'], start: now};
+    lastLocalSwing = now;
+  }
+  canvas.addEventListener('pointermove', e => { mouse = {x: e.clientX, y: e.clientY}; });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerleave', () => { mouse = null; stopAttack(); });
+  window.addEventListener('pointerup', e => {
+    if (e.pointerId === attackPointer) stopAttack();
+    if (e.pointerId === loopPointer) stopLoop();
+  });
+  window.addEventListener('pointercancel', e => {
+    if (e.pointerId === attackPointer) stopAttack();
+    if (e.pointerId === loopPointer) stopLoop();
+  });
+  canvas.addEventListener('pointerdown', e => {
+    if (!state || !camera || state.you.hp <= 0) return;
+    e.preventDefault();
+    mouse = {x: e.clientX, y: e.clientY};
+    if (e.button === 2) {
+      const usable = state.structures.filter(s => ['door','chest','stash','bench','furnace','cooking'].includes(s.kind));
+      for (const [gx,gy] of state.entrances) usable.push({gx,gy,kind:'cave'});
+      const candidates = usable.map(s => {
+        const point = project(s.gx * CELL + CELL / 2, s.gy * CELL + CELL / 2);
+        return {...s, distance: Math.hypot(mouse.x - point.x, mouse.y - (point.y - (s.kind === 'door' ? 25 : 15)))};
+      }).filter(s => s.distance < 38);
+      for (const drop of state.drops || []) {
+        const point = project(drop.x, drop.y);
+        const distance = Math.hypot(mouse.x - point.x, mouse.y - (point.y - 10));
+        if (distance < 22) candidates.push({kind:'drop', id:drop.id, distance});
+      }
+      candidates.sort((a, b) => a.distance - b.distance);
+      if (candidates.length && candidates[0].kind === 'drop') send({type: 'pickup', id: candidates[0].id});
+      else if (candidates.length) send({type: 'interact', gx: candidates[0].gx, gy: candidates[0].gy, piece: candidates[0].kind});
+      else showNotice('Right-click a nearby item bag, cave, door, storage, or station.');
+      return;
+    }
+    if (e.button !== 0) return;
+    if (mode === 'loop') {
+      const candidates = state.players.filter(p => !p.id && p.hp > 0).map(p => {
+        const shown = displayedPlayer(p, performance.now()), point = project(shown.x, shown.y);
+        return {id:p.publicId, distance:Math.hypot(mouse.x - point.x, mouse.y - (point.y - 20))};
+      }).filter(p => p.distance < 23).sort((a, b) => a.distance - b.distance);
+      if (!candidates.length) { showNotice('Hold left-click on a nearby enemy.'); return; }
+      stopLoop();
+      loopPointer = e.pointerId;
+      send({type:'loop_start', target:candidates[0].id});
+      return;
+    }
+    performAction();
+    if (mode === 'attack') {
+      stopAttack();
+      attackPointer = e.pointerId;
+      attackTimer = setInterval(performAction, 450);
+    }
+  });
+  function performAction() {
+    if (!mouse || !state || !camera || state.you.hp <= 0) return;
+    const x = mouse.x, y = mouse.y;
+    let target = unproject(x, y);
+    if (mode === 'attack') {
+      const candidates = [];
+      for (const p of state.players) {
+        if (p.id || p.hp <= 0) continue;
+        const shown = displayedPlayer(p, performance.now()), s = project(shown.x, shown.y);
+        if (Math.hypot(x - s.x, y - (s.y - 20)) < 23) candidates.push({x:p.x, y:p.y, kind:'player', d:Math.hypot(x-s.x,y-(s.y-20))});
+      }
+      for (const animal of state.animals) {
+        const shown = displayedCreature(animal, animalPositions, performance.now()), s = project(shown.x, shown.y);
+        const d = Math.hypot(x-s.x, y-(s.y-13));
+        if (d < 25) candidates.push({x:animal.x, y:animal.y, kind:'animal', animalId:animal.id, d});
+      }
+      for (const mob of state.mobs || []) {
+        const shown = displayedCreature(mob, mobPositions, performance.now()), s = project(shown.x, shown.y);
+        const d = Math.hypot(x-s.x, y-(s.y-15));
+        if (d < 26) candidates.push({x:mob.x, y:mob.y, kind:'mob', mobId:mob.id, d});
+      }
+      for (const [gx, gy] of state.trees) {
+        const tx = gx * CELL + CELL / 2, ty = gy * CELL + CELL / 2, s = project(tx, ty);
+        if (Math.hypot(x - s.x, y - (s.y - 34)) < 30) candidates.push({x:tx,y:ty,kind:'tree',d:Math.hypot(x-s.x,y-(s.y-34))});
+      }
+      for (const [gx, gy] of state.ores) {
+        const tx = gx * CELL + CELL / 2, ty = gy * CELL + CELL / 2, s = project(tx, ty);
+        const d = Math.hypot(x-s.x,y-(s.y-16));
+        if (d < 28) candidates.push({x:tx,y:ty,kind:'ore',d});
+      }
+      if (state.boss && state.boss.hp > 0) {
+        const s = project(state.boss.x, state.boss.y), d = Math.hypot(x-s.x,y-(s.y-25));
+        if (d < 36) candidates.push({x:state.boss.x,y:state.boss.y,kind:'boss',d});
+      }
+      for (const [gx, gy] of state.walls) {
+        const tx = gx * CELL + CELL / 2, ty = gy * CELL + CELL / 2, s = project(tx, ty);
+        if (Math.abs(x-s.x) < 28 && Math.abs(y-(s.y-20)) < 28) candidates.push({x:tx,y:ty,kind:'wall',d:Math.hypot(x-s.x,y-(s.y-20))});
+      }
+      for (const piece of state.structures) {
+        const tx = piece.gx * CELL + CELL / 2, ty = piece.gy * CELL + CELL / 2, s = project(tx, ty);
+        const height = piece.kind === 'roof' ? 70 : ['floor','spikes','pit','hopper'].includes(piece.kind) ? 0 : piece.kind === 'door' || piece.kind === 'reinforced' ? 25 : 15;
+        const d = Math.hypot(x-s.x,y-(s.y-height));
+        if (d < (piece.kind === 'floor' || piece.kind === 'roof' ? 30 : 27)) candidates.push({x:tx,y:ty,kind:piece.kind,d});
+      }
+      if (candidates.length) target = candidates.sort((a,b) => a.d-b.d)[0];
+      startLocalSwing(target, performance.now());
+    }
+    send({type: mode, x: target.x, y: target.y, piece: selectedPiece, targetKind: target.kind,
+      animalId: target.animalId, mobId: target.mobId});
+  }
+  function diamond(x, y, w, h, fill) {
+    ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(x,y-h); ctx.lineTo(x+w,y); ctx.lineTo(x,y+h); ctx.lineTo(x-w,y); ctx.closePath(); ctx.fill();
+  }
+  function tree(x, y, hp) {
+    ctx.fillStyle = '#152c1a55'; ctx.beginPath(); ctx.ellipse(x,y+3,23,10,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#755538'; ctx.fillRect(x-5,y-37,10,37);
+    diamond(x, y-35, 29, 15, '#1e4c31');
+    ctx.fillStyle = hp === 1 ? '#53754a' : '#376d40';
+    ctx.beginPath(); ctx.arc(x,y-48,23,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#51864b'; ctx.beginPath(); ctx.arc(x-7,y-56,13,0,Math.PI*2); ctx.fill();
+  }
+  function wall(x, y, hp) {
+    const w = CELL*SX, h = CELL*SY;
+    ctx.fillStyle = '#725339'; ctx.beginPath(); ctx.moveTo(x-w,y); ctx.lineTo(x,y+h); ctx.lineTo(x,y+h-35); ctx.lineTo(x-w,y-35); ctx.fill();
+    ctx.fillStyle = '#92704b'; ctx.beginPath(); ctx.moveTo(x+w,y); ctx.lineTo(x,y+h); ctx.lineTo(x,y+h-35); ctx.lineTo(x+w,y-35); ctx.fill();
+    diamond(x,y-35,w,h,hp < 50 ? '#a4865c' : '#bc9a67');
+    ctx.strokeStyle = '#60462f88'; ctx.beginPath(); ctx.moveTo(x-w/2,y+h/2-35); ctx.lineTo(x-w/2,y+h/2); ctx.moveTo(x+w/2,y+h/2-35); ctx.lineTo(x+w/2,y+h/2); ctx.stroke();
+  }
+  function floorTile(x, y) {
+    diamond(x, y, CELL*SX, CELL*SY, '#9a7951');
+    ctx.strokeStyle = '#72563888'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x-CELL*SX/2,y-CELL*SY/2); ctx.lineTo(x+CELL*SX/2,y+CELL*SY/2);
+    ctx.moveTo(x-CELL*SX/2,y+CELL*SY/2); ctx.lineTo(x+CELL*SX/2,y-CELL*SY/2); ctx.stroke();
+  }
+  function door(x, y, opened) {
+    if (!opened) {
+      wall(x, y, 100);
+      ctx.fillStyle = '#5c412c';
+      ctx.fillRect(x-11,y-35,22,31);
+      ctx.fillStyle = '#e9c779'; ctx.fillRect(x+5,y-21,3,3);
+    } else {
+      ctx.fillStyle = '#725339'; ctx.fillRect(x-24,y-37,6,36); ctx.fillRect(x+18,y-37,6,36);
+      ctx.fillStyle = '#bc9a67'; ctx.fillRect(x-24,y-41,48,5);
+    }
+  }
+  function chest(x, y) {
+    ctx.fillStyle = '#463626'; ctx.beginPath(); ctx.ellipse(x,y+3,22,8,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#825a35'; ctx.fillRect(x-19,y-22,38,23);
+    ctx.fillStyle = '#bc8b50'; ctx.fillRect(x-19,y-26,38,9);
+    ctx.fillStyle = '#e3ca83'; ctx.fillRect(x-3,y-17,6,7);
+  }
+  function entrance(x, y, label) {
+    const cave = label !== 'CAVE';
+    ctx.fillStyle = cave ? '#aaa487' : '#817b61';
+    ctx.beginPath(); ctx.ellipse(x,y-8,28,17,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = cave ? '#dacb91' : '#1a1d1b';
+    ctx.beginPath(); ctx.ellipse(x,y-7,19,11,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#eef1d8'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(label, x, y-28);
+  }
+  function ore(x, y, material) {
+    const colors = {copper:'#d88b55',iron:'#bac2bf',gold:'#e8c85b',diamond:'#83e7ee',pyroite:'#ef7650',wildite:'#ba85ed'};
+    ctx.fillStyle = '#52565c'; ctx.beginPath(); ctx.ellipse(x,y-8,23,14,0,0,Math.PI*2); ctx.fill();
+    diamond(x-5,y-15,7,9,colors[material]); diamond(x+8,y-10,6,7,colors[material]);
+    ctx.fillStyle = '#e4e6d9'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(label(material),x,y-28);
+  }
+  function buildObject(x, y, o) {
+    if (o.type === 'reinforced') {
+      wall(x,y,o.hp); ctx.fillStyle = '#949b93'; ctx.fillRect(x-3,y-35,6,36);
+    } else if (o.type === 'spikes') {
+      diamond(x,y,30,15,'#55432f'); ctx.fillStyle = '#dbc394';
+      for (const offset of [-16,0,16]) { ctx.beginPath(); ctx.moveTo(x+offset-5,y+5); ctx.lineTo(x+offset,y-14); ctx.lineTo(x+offset+5,y+5); ctx.fill(); }
+    } else if (o.type === 'pit') {
+      ctx.fillStyle = '#725339'; ctx.beginPath(); ctx.ellipse(x,y,30,15,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#191813'; ctx.beginPath(); ctx.ellipse(x,y,22,10,0,0,Math.PI*2); ctx.fill();
+    } else if (o.type === 'hopper') {
+      diamond(x,y,25,12,'#8e9990'); diamond(x,y-3,19,9,'#35413c');
+      ctx.fillStyle='#66736b'; ctx.fillRect(x-6,y+2,12,8);
+    } else if (o.type === 'turret') {
+      ctx.fillStyle='#515c58'; ctx.fillRect(x-16,y-20,32,20);
+      ctx.fillStyle='#acb5a3'; ctx.beginPath(); ctx.arc(x,y-25,12,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#424c46'; ctx.fillRect(x+4,y-29,23,7);
+    } else if (o.type === 'bench') {
+      ctx.fillStyle='#5e4028'; ctx.fillRect(x-23,y-20,6,22); ctx.fillRect(x+17,y-20,6,22);
+      ctx.fillStyle='#b68751'; ctx.fillRect(x-27,y-27,54,10);
+      ctx.fillStyle='#d5d9c9'; ctx.fillRect(x-4,y-32,18,4);
+    } else if (o.type === 'furnace') {
+      ctx.fillStyle='#828b83'; ctx.fillRect(x-20,y-31,40,33);
+      ctx.fillStyle='#373e3b'; ctx.fillRect(x-12,y-19,24,17);
+      ctx.fillStyle='#eea149'; ctx.beginPath(); ctx.arc(x,y-8,6,0,Math.PI*2); ctx.fill();
+    } else if (o.type === 'cooking') {
+      ctx.fillStyle='#765237'; ctx.fillRect(x-21,y-20,42,21);
+      ctx.fillStyle='#a98256'; ctx.fillRect(x-25,y-24,50,7);
+      ctx.fillStyle='#323937'; ctx.beginPath(); ctx.ellipse(x,y-25,17,7,0,0,Math.PI*2); ctx.fill();
+      ctx.fillRect(x+12,y-27,19,4);
+    }
+  }
+  function animalFigure(a) {
+    const s = project(a.x,a.y), chicken = a.species === 'chicken';
+    ctx.fillStyle = '#10201666'; ctx.beginPath(); ctx.ellipse(s.x,s.y+3,chicken?12:21,6,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = a.species === 'pig' ? '#e5a5a1' : a.species === 'cow' ? '#e3e1cf' : '#f1ead7';
+    ctx.beginPath(); ctx.ellipse(s.x,s.y-13,chicken?11:20,chicken?11:14,0,0,Math.PI*2); ctx.fill();
+    if (a.species === 'cow') { ctx.fillStyle='#514c46'; ctx.beginPath(); ctx.arc(s.x-7,s.y-16,6,0,Math.PI*2); ctx.fill(); }
+    if (chicken) { ctx.fillStyle='#d7594d'; ctx.fillRect(s.x-2,s.y-26,5,6); }
+    ctx.fillStyle = '#2c2924'; ctx.fillRect(s.x+5,s.y-19,3,3);
+    ctx.fillStyle = '#f2f2dc'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(label(a.species),s.x,s.y-33);
+    if (a.hp < a.maxHp) {
+      ctx.fillStyle='#302622'; ctx.fillRect(s.x-18,s.y-30,36,4);
+      ctx.fillStyle='#e48169'; ctx.fillRect(s.x-18,s.y-30,36*a.hp/a.maxHp,4);
+    }
+  }
+  function dropFigure(drop) {
+    const s = project(drop.x, drop.y);
+    ctx.fillStyle = '#4f3924'; ctx.beginPath(); ctx.ellipse(s.x,s.y-7,13,9,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#c9a363'; ctx.fillRect(s.x-8,s.y-15,16,12);
+    ctx.fillStyle = '#e7cf91'; ctx.fillRect(s.x-5,s.y-17,10,4);
+  }
+  function mobFigure(mob) {
+    const s = project(mob.x, mob.y);
+    ctx.fillStyle = '#10181988'; ctx.beginPath(); ctx.ellipse(s.x,s.y+3,20,7,0,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#2c292b'; ctx.lineWidth = 3; ctx.beginPath();
+    for (const side of [-1, 1]) {
+      ctx.moveTo(s.x + side*8,s.y-13); ctx.lineTo(s.x + side*22,s.y-3);
+      ctx.moveTo(s.x + side*8,s.y-17); ctx.lineTo(s.x + side*22,s.y-20);
+    }
+    ctx.stroke();
+    ctx.fillStyle = ['#68734b','#755579','#854f48'][mob.level - 1];
+    ctx.beginPath(); ctx.ellipse(s.x,s.y-15,17,13,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#f2c877'; ctx.fillRect(s.x-8,s.y-19,4,4); ctx.fillRect(s.x+4,s.y-19,4,4);
+    ctx.fillStyle = '#f2f2dc'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Crawler',s.x,s.y-34);
+    if (mob.hp < mob.maxHp) {
+      ctx.fillStyle = '#302622'; ctx.fillRect(s.x-18,s.y-30,36,4);
+      ctx.fillStyle = '#e48169'; ctx.fillRect(s.x-18,s.y-30,36*mob.hp/mob.maxHp,4);
+    }
+  }
+  function bossFigure(b) {
+    const s = project(b.x,b.y);
+    ctx.fillStyle='#602d32'; ctx.beginPath(); ctx.arc(s.x,s.y-25,32,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#dd6c53'; ctx.beginPath(); ctx.arc(s.x,s.y-34,20,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#f8e9ae'; ctx.fillRect(s.x-12,s.y-39,6,5); ctx.fillRect(s.x+6,s.y-39,6,5);
+    ctx.fillStyle='#271f1c'; ctx.fillRect(s.x-35,s.y-70,70,6);
+    ctx.fillStyle='#e48169'; ctx.fillRect(s.x-35,s.y-70,70*b.hp/b.maxHp,6);
+    ctx.fillStyle='#f5e6d1'; ctx.font='bold 11px sans-serif'; ctx.textAlign='center'; ctx.fillText(`GUARDIAN ${b.level}`,s.x,s.y-76);
+  }
+  function roof(x, y, faded) {
+    ctx.save();
+    ctx.globalAlpha = faded ? 0.13 : 1;
+    diamond(x,y-70,CELL*SX,CELL*SY,'#b67b50');
+    ctx.strokeStyle = '#5e402e'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x-CELL*SX,y-70); ctx.lineTo(x,y-70+CELL*SY);
+    ctx.lineTo(x+CELL*SX,y-70); ctx.lineTo(x,y-70-CELL*SY); ctx.closePath(); ctx.stroke();
+    ctx.restore();
+  }
+  function drawSwing(p, s, now) {
+    const swing = p.id ? localSwing : swings.get(p.publicId);
+    if (!swing) return;
+    const progress = (now - swing.start) / 350;
+    if (progress < 0 || progress >= 1) return;
+    const target = project(swing.x, swing.y);
+    const aim = Math.atan2(target.y - (s.y - 20), target.x - s.x);
+    const angle = aim - 1 + progress * 1.8, dx = Math.cos(angle), dy = Math.sin(angle);
+    const shoulderY = s.y - 20, handX = s.x + dx * 16, handY = shoulderY + dy * 16;
+    const colors = {copper:'#c47d50', iron:'#b8c2c7', gold:'#e8c85b', diamond:'#83dbdf', pyroite:'#ed805e', wildite:'#b68bec'};
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#d5a77b'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(s.x, shoulderY); ctx.lineTo(handX, handY); ctx.stroke();
+    if (swing.tool) {
+      ctx.strokeStyle = '#735037'; ctx.lineWidth = 4;
+      const handleLength = swing.kind === 'mine' ? 19 : 13;
+      ctx.beginPath(); ctx.moveTo(handX, handY);
+      ctx.lineTo(handX + dx * handleLength, handY + dy * handleLength); ctx.stroke();
+      ctx.strokeStyle = colors[swing.tool] || '#c5c7bc';
+      if (swing.kind === 'mine') {
+        const tipX = handX + dx * 19, tipY = handY + dy * 19;
+        ctx.lineWidth = 4; ctx.beginPath();
+        ctx.moveTo(tipX - dy * 9, tipY + dx * 9); ctx.lineTo(tipX + dy * 9, tipY - dx * 9); ctx.stroke();
+      } else {
+        ctx.lineWidth = 5; ctx.beginPath();
+        ctx.moveTo(handX + dx * 10, handY + dy * 10);
+        ctx.lineTo(handX + dx * 26, handY + dy * 26); ctx.stroke();
+      }
+    } else {
+      ctx.fillStyle = '#efd2a5'; ctx.beginPath(); ctx.arc(handX, handY, 5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = Math.sin(progress * Math.PI) * .65;
+    ctx.strokeStyle = swing.kind === 'mine' ? '#e6c997' : '#f6eed5';
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.x, shoulderY, swing.tool ? 39 : 23, angle - .45, angle); ctx.stroke();
+    ctx.restore();
+  }
+  function person(p, now) {
+    const ground = project(p.x,p.y);
+    const s = p.looped ? {x:ground.x, y:ground.y - 45 + (now % 1100) / 1100 * 45} : ground;
+    ctx.fillStyle = '#10201666'; ctx.beginPath(); ctx.ellipse(ground.x,ground.y+3,16,7,0,0,Math.PI*2); ctx.fill();
+    if (p.hp <= 0) { ctx.fillStyle='#704c3e'; ctx.fillRect(s.x-12,s.y-5,24,7); return; }
+    ctx.fillStyle = p.id ? '#e5c074' : p.sleeping ? '#88786c' : '#c9876c';
+    ctx.beginPath(); ctx.arc(s.x,s.y-19,12,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = p.id ? '#d9e8bc' : '#ead5b6'; ctx.beginPath(); ctx.arc(s.x,s.y-32,8,0,Math.PI*2); ctx.fill();
+    drawSwing(p, s, now);
+    if (p.looped) {
+      ctx.strokeStyle = '#cc9cff'; ctx.lineWidth = 3;
+      for (const offset of [-68, 5]) {
+        ctx.beginPath(); ctx.ellipse(ground.x,ground.y+offset,20,7,0,0,Math.PI*2); ctx.stroke();
+      }
+    }
+    ctx.font = '600 11px DM Sans, sans-serif'; ctx.textAlign = 'center';
+    const name = `${p.guildName ? `[${p.guildName}] ` : ''}${p.name}${p.sleeping ? ' 💤' : ''}`;
+    const width = ctx.measureText(name).width;
+    ctx.fillStyle = '#102017bb'; ctx.fillRect(s.x-width/2-5,s.y-57,width+10,15);
+    ctx.fillStyle = '#f1f5df'; ctx.fillText(name,s.x,s.y-46);
+  }
+  function draw(now = performance.now()) {
+    ctx.clearRect(0,0,innerWidth,innerHeight);
+    ctx.fillStyle = '#192c21'; ctx.fillRect(0,0,innerWidth,innerHeight);
+    if (state) {
+      const local = updateLocalPosition(now);
+      const players = state.players.map(p => p.id ? {...p, x:local.x, y:local.y} : displayedPlayer(p, now));
+      camera = players.find(p => p.id) || state.you;
+      const palettes = {
+        surface:['#426b42','#456f45','#477247','#406a40'],
+        cave:['#343b3c','#384041','#3b4445','#32393a'],
+        deep:['#34323d','#393644','#3e3a49','#302e39'],
+        deep2:['#3d292e','#432d32','#493037','#38262b']
+      };
+      const colors = palettes[state.you.zone];
+      const lastCell = Math.floor(state.worldSize / CELL) - 1;
+      const minGX = Math.max(0, Math.ceil(unproject(-65, -40).x / CELL - .5));
+      const maxGX = Math.min(lastCell, Math.floor(unproject(innerWidth + 65, innerHeight + 40).x / CELL - .5));
+      const left = ((-65 - innerWidth / 2) / SX + camera.x - camera.y) / CELL;
+      const right = ((innerWidth + 65 - innerWidth / 2) / SX + camera.x - camera.y) / CELL;
+      const top = ((-40 - innerHeight / 2) / SY + camera.x + camera.y) / CELL - 1;
+      const bottom = ((innerHeight + 40 - innerHeight / 2) / SY + camera.x + camera.y) / CELL - 1;
+      for (let gx = minGX; gx <= maxGX; gx++) {
+        const minGY = Math.max(0, Math.ceil(gx - right), Math.ceil(top - gx));
+        const maxGY = Math.min(lastCell, Math.floor(gx - left), Math.floor(bottom - gx));
+        for (let gy = minGY; gy <= maxGY; gy++) {
+          const s=project(gx*CELL+CELL/2,gy*CELL+CELL/2);
+          const shade = ((gx*37+gy*61) ^ (gx*gy*13)) & 3;
+          diamond(s.x,s.y,CELL*SX+1,CELL*SY+1,colors[shade]);
+        }
+      }
+      for (const piece of state.structures) {
+        if (piece.kind !== 'floor') continue;
+        const s = project(piece.gx*CELL+CELL/2,piece.gy*CELL+CELL/2);
+        floorTile(s.x, s.y);
+      }
+      if (state.portal) {
+        for (const side of ['entry', 'exit']) {
+          const point = state.portal[side], s = project(point[0], point[1]);
+          ctx.save(); ctx.globalAlpha = .23; ctx.fillStyle = '#ab70f0';
+          ctx.beginPath(); ctx.ellipse(s.x, s.y, state.portal.radius * SX * Math.SQRT2,
+            state.portal.radius * SY * Math.SQRT2, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = .9; ctx.strokeStyle = '#d4a6ff'; ctx.lineWidth = 3; ctx.stroke();
+          ctx.fillStyle = '#f5e9ff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(state.portal.canUse ? 'PORTAL · G' : 'GUILD PORTAL', s.x, s.y-10); ctx.restore();
+        }
+      }
+      for (const piece of state.structures) {
+        if (piece.kind !== 'pit') continue;
+        const s = project(piece.gx*CELL+CELL/2,piece.gy*CELL+CELL/2);
+        buildObject(s.x, s.y, {type:'pit'});
+      }
+      const objects = [];
+      for (const [gx,gy,label] of state.entrances) objects.push({order:gx+gy,type:'cave',gx,gy,label});
+      for (const [gx,gy,material] of state.ores) objects.push({order:gx+gy,type:'ore',gx,gy,material});
+      for (const [gx,gy,hp] of state.trees) objects.push({order:gx+gy, type:'tree',gx,gy,hp});
+      for (const [gx,gy,hp] of state.walls) objects.push({order:gx+gy, type:'wall',gx,gy,hp});
+      for (const piece of state.structures) {
+        if (!['floor','roof','pit'].includes(piece.kind)) objects.push({order:piece.gx+piece.gy,type:piece.kind,...piece});
+      }
+      for (const p of players) objects.push({order:(p.x+p.y)/CELL-1,type:'player',p});
+      for (const animal of state.animals) {
+        const shown = displayedCreature(animal, animalPositions, now);
+        objects.push({order:(shown.x+shown.y)/CELL-1,type:'animal',animal:shown});
+      }
+      for (const mob of state.mobs || []) {
+        const shown = displayedCreature(mob, mobPositions, now);
+        objects.push({order:(shown.x+shown.y)/CELL-1,type:'mob',mob:shown});
+      }
+      for (const drop of state.drops || []) objects.push({order:(drop.x+drop.y)/CELL-1,type:'drop',drop});
+      if (state.boss && state.boss.hp > 0) objects.push({order:(state.boss.x+state.boss.y)/CELL-1,type:'boss',b:state.boss});
+      objects.sort((a,b) => a.order-b.order);
+      for (const o of objects) {
+        if (o.type === 'player') { person(o.p, now); continue; }
+        if (o.type === 'animal') { animalFigure(o.animal); continue; }
+        if (o.type === 'mob') { mobFigure(o.mob); continue; }
+        if (o.type === 'drop') { dropFigure(o.drop); continue; }
+        if (o.type === 'boss') { bossFigure(o.b); continue; }
+        const s=project(o.gx*CELL+CELL/2,o.gy*CELL+CELL/2);
+        if (s.x < -80 || s.x > innerWidth+80 || s.y < -100 || s.y > innerHeight+80) continue;
+        if (o.type === 'tree') tree(s.x,s.y,o.hp);
+        else if (o.type === 'cave') entrance(s.x,s.y,o.label);
+        else if (o.type === 'ore') ore(s.x,s.y,o.material);
+        else if (o.type === 'door') door(s.x,s.y,o.opened);
+        else if (o.type === 'chest') chest(s.x,s.y);
+        else if (o.type === 'stash') {
+          chest(s.x,s.y);
+          ctx.fillStyle = '#d1ed9a'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('STASH', s.x, s.y-32);
+        }
+        else if (o.type === 'wall') wall(s.x,s.y,o.hp);
+        else buildObject(s.x,s.y,o);
+      }
+      for (const piece of state.structures) {
+        if (piece.kind !== 'turret' || !piece.shot) continue;
+        const from = project(piece.gx*CELL+CELL/2,piece.gy*CELL+CELL/2), to = project(piece.shot.x,piece.shot.y);
+        ctx.strokeStyle = '#ffdf91'; ctx.lineWidth = 3; ctx.beginPath();
+        ctx.moveTo(from.x,from.y-25); ctx.lineTo(to.x,to.y-20); ctx.stroke();
+      }
+      for (const piece of state.structures) {
+        if (piece.kind !== 'roof') continue;
+        const s = project(piece.gx*CELL+CELL/2,piece.gy*CELL+CELL/2);
+        roof(s.x,s.y,piece.faded);
+      }
+      if (mode === 'build' && mouse) {
+        const point = unproject(mouse.x,mouse.y), gx=Math.floor(point.x/CELL), gy=Math.floor(point.y/CELL);
+        const s=project(gx*CELL+CELL/2,gy*CELL+CELL/2);
+        diamond(s.x,s.y,CELL*SX,CELL*SY,'#e1f4a36a');
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+</script>
+</body>
+</html>
